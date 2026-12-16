@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <title>Contrast Inspector test page</title>
   <style>
-    body { margin: 0; padding: 24px; font: 16px/1.5 system-ui, sans-serif; background: #fff; color: #000; }
-    h1 { font-size: 24px; }
+    body { margin: 0; padding: 24px; font: 18px/1.5 system-ui, sans-serif; background: #fff; color: #000; }
+    h1 { font-size: 28px; }
     .case { position: relative; margin: 0 0 16px; padding: 16px; border: 1px dashed #ccc; }
-    .case > p.label { margin: 0 0 8px; font-size: 13px; color: #333; }
+    .case > p.label { margin: 0 0 8px; font-size: 15px; color: #333; }
     .t { display: inline-block; padding: 8px 12px; }
-    .expect { font-size: 13px; color: #333; }
+    .expect { font-size: 15px; color: #333; }
   </style>
 </head>
 <body>
@@ -140,6 +140,12 @@
     <p class="expect">Expect 1.83:1 Fail, with a darker amber or brown suggested for the text</p>
   </div>
 
+  <div class="case" data-expect="5.12" data-aa-only>
+    <p class="label">19b. Passes AA but not AAA</p>
+    <span class="t" data-probe style="color:#2e7d32">Green text on white</span>
+    <p class="expect">Expect 5.12:1, AA Pass and AAA Fail, with no suggestions (they aim for AA). Pin it and press AAA to see shades that reach 7:1</p>
+  </div>
+
   <div class="case" data-expect="6.38" data-hover-expect="2.17">
     <p class="label">20. A link that changes colour on hover</p>
     <style>
@@ -184,10 +190,33 @@
     <p class="expect">Hover the plus sign: expect icon #ffffff, 7.20:1 against the blue button</p>
   </div>
 
+  <div class="case" data-expect="nontext" data-parts="Icon:7.20" data-hover-parts="Icon:2.54">
+    <p class="label">24b. An icon in a button that turns pale on hover</p>
+    <style>
+      .icon-hover { background: #1a4fbf; border: 0; padding: 8px; line-height: 0; transition: background-color 0.3s; }
+      /* .is-hovered stands in for :hover in the automated run. */
+      .icon-hover:hover, .icon-hover.is-hovered { background: #7aa2f0; }
+    </style>
+    <button class="icon-hover" aria-label="Add">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path data-probe fill="#fff" d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg>
+    </button>
+    <p class="expect">Hover the plus sign: expect icon #ffffff, 2.54:1, Fail ("Hover state"), against the pale blue. Click to pin, then move the pointer off the button: expect 7.20:1 Pass ("Default state")</p>
+  </div>
+
   <div class="case" data-expect="nontext" data-parts="Fill:1.32">
     <p class="label">25. The edge of a pale button (clicking pins the tooltip instead of pressing it)</p>
     <button data-probe data-probe-at="edge" onclick="window.__pressed = true" style="font-size:16px; background:#e0e0e0; border:0; padding:8px 24px">Save</button>
     <p class="expect">Hover the button's padding, not its text: expect fill #e0e0e0, 1.32:1, Fail, noting that only the parts needed to see it must pass</p>
+  </div>
+
+  <div class="case" data-expect="nontext" data-parts="Fill:1.32" data-hover-parts="Fill:3.45">
+    <p class="label">25b. A pale button that darkens on hover</p>
+    <style>
+      .fill-hover { font-size: 16px; background: #e0e0e0; border: 0; padding: 8px 24px; transition: background-color 0.3s; }
+      .fill-hover:hover, .fill-hover.is-hovered { background: #8a8a8a; }
+    </style>
+    <button class="fill-hover" data-probe data-probe-at="edge">Save</button>
+    <p class="expect">Hover the button's padding: expect fill #8a8a8a, 3.45:1, Pass ("Hover state"). Click to pin, then move the pointer off the button: expect fill #e0e0e0, 1.32:1, Fail ("Default state")</p>
   </div>
 
   <div class="case" data-expect="native">
@@ -435,6 +464,37 @@
 
           link.classList.remove("is-hovered");
           link.style.transition = "";
+          pressEscape();
+        }
+
+        // Text that passes AA but not AAA: the tooltip says so, and at the
+        // default AA level there's nothing to suggest.
+        if ("aaOnly" in box.dataset) {
+          add(result?.ratio >= result?.aaMin && result?.ratio < result?.aaaMin && result.fix === null &&
+            got.includes("AA ✓ Pass") && got.includes("AAA ✗ Fail"),
+            `${label} › AA pass, AAA fail, no suggestions`, got);
+        }
+
+        // An icon or control that changes colour on hover: the hover state while
+        // hovering, then the default state once pinned and the pointer moves off.
+        if (box.dataset.hoverParts) {
+          const control = box.querySelector("button");
+          const noTransitions = [control, ...control.querySelectorAll("*")];
+          control.classList.add("is-hovered");
+          for (const el of noTransitions) el.style.transition = "none";
+
+          let tip = await hover(x, y);
+          add(partsMatch(inspector().lastResult, box.dataset.hoverParts) && tip.includes("Hover state"),
+            `${label} › hover state while hovering`, `${describeParts(inspector().lastResult)} | ${tip}`);
+
+          click(x, y);
+          await nextFrame();
+          control.classList.remove("is-hovered");
+          tip = await hover(x + 300, y + 120);
+          add(inspector().debug.pinned && partsMatch(inspector().lastResult, box.dataset.parts) && tip.includes("Default state"),
+            `${label} › pointer off: default state`, `${describeParts(inspector().lastResult)} | ${tip}`);
+
+          for (const el of noTransitions) el.style.transition = "";
           pressEscape();
         }
       }
