@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Contrast Inspector test page: frames</title>
+  <style>
+    body { margin: 0; padding: 24px; font: 16px/1.5 system-ui, sans-serif; }
+    iframe { width: 100%; height: 160px; border: 1px dashed #ccc; }
+  </style>
+</head>
+<body>
+  <h1>Text inside a frame</h1>
+  <p>Serve this page from a web server, turn the inspector on, and hover the text in the frame below. Pressing Esc in either the page or the frame should turn the inspector off in both.</p>
+  <iframe title="Frame with text" srcdoc="<!DOCTYPE html><html><body style='margin:0;padding:16px;font:16px system-ui;background:#1f3b57;color:#fff'><p id='frame-text'>White text on dark blue, inside a frame</p></body></html>"></iframe>
+</body>
+</html>

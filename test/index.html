@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Contrast Inspector test page</title>
+  <style>
+    body { margin: 0; padding: 24px; font: 16px/1.5 system-ui, sans-serif; background: #fff; color: #000; }
+    h1 { font-size: 24px; }
+    .case { position: relative; margin: 0 0 16px; padding: 16px; border: 1px dashed #ccc; }
+    .case > p.label { margin: 0 0 8px; font-size: 13px; color: #333; }
+    .t { display: inline-block; padding: 8px 12px; }
+    .expect { font-size: 13px; color: #333; }
+  </style>
+</head>
+<body>
+  <h1>Contrast Inspector test page</h1>
+  <p>Load the extension, click its icon, and hover the text in each box. The expected result is written under each one. Add <code>?auto</code> to the address to run every check automatically.</p>
+
+  <div class="case" data-expect="21.00">
+    <p class="label">1. Black on white</p>
+    <span class="t" data-probe>Black text on white</span>
+    <p class="expect">Expect 21.00:1</p>
+  </div>
+
+  <div class="case" data-expect="5.99">
+    <p class="label">2. Colour written in oklch()</p>
+    <span class="t" data-probe style="color: oklch(0.5 0 0)">Mid-grey written as oklch(0.5 0 0)</span>
+    <p class="expect">Expect about 6.0:1 (the old version read this as near-black, 20.9:1)</p>
+  </div>
+
+  <div class="case" data-expect="3.97">
+    <p class="label">3. Semi-transparent background</p>
+    <div style="background: rgba(0,0,0,0.5)"><span class="t" data-probe style="color:#fff">White on 50% black over white</span></div>
+    <p class="expect">Expect about 3.9:1 (old: 21.00:1)</p>
+  </div>
+
+  <div class="case" data-expect="5.74">
+    <p class="label">4. Semi-transparent text colour</p>
+    <span class="t" data-probe style="color: rgba(0,0,0,0.6)">60% black text on white</span>
+    <p class="expect">Expect about 5.7:1 (old: 21.00:1)</p>
+  </div>
+
+  <div class="case" data-expect="5.74">
+    <p class="label">4b. Semi-transparent text colour written in oklch()</p>
+    <span class="t" data-probe style="color: oklch(0 0 0 / 0.6)">oklch(0 0 0 / 0.6) text on white</span>
+    <p class="expect">Expect about 5.7:1</p>
+  </div>
+
+  <div class="case" data-expect="3.97">
+    <p class="label">5. opacity on the text element</p>
+    <span class="t" data-probe style="opacity: 0.5">Black text at opacity 0.5</span>
+    <p class="expect">Expect about 3.9:1 (old: 21.00:1)</p>
+  </div>
+
+  <div class="case" data-expect="3.97">
+    <p class="label">6. opacity on a dark card containing white text</p>
+    <div style="opacity: 0.5; background: #000"><span class="t" data-probe style="color:#fff">White text in a card at opacity 0.5</span></div>
+    <p class="expect">Expect about 3.9:1 (old: 21.00:1)</p>
+  </div>
+
+  <div class="case" data-expect="21.00">
+    <p class="label">7. Dark panel behind the text that isn't its parent</p>
+    <div style="position: relative; height: 48px">
+      <div style="position: absolute; inset: 0; background: #000"></div>
+      <span class="t" data-probe style="position: relative; color: #fff">White text over a positioned sibling</span>
+    </div>
+    <p class="expect">Expect 21.00:1 (old: 1.00:1)</p>
+  </div>
+
+  <div class="case" data-expect="21.00">
+    <p class="label">8. -webkit-text-fill-color overrides color</p>
+    <div style="background:#000"><span class="t" data-probe style="color:#000; -webkit-text-fill-color:#fff">Looks white, color is black</span></div>
+    <p class="expect">Expect 21.00:1 (old: 1.00:1)</p>
+  </div>
+
+  <div class="case" data-expect="2.84">
+    <p class="label">9. Placeholder text</p>
+    <style>#ph::placeholder { color: #999; }</style>
+    <input id="ph" data-probe placeholder="Placeholder in #999" style="font-size:16px; padding:6px; border:1px solid #666; background:#fff">
+    <p class="expect">Expect 2.84:1 Fail, labelled "Placeholder text"</p>
+  </div>
+
+  <div class="case" data-expect="21.00">
+    <p class="label">10. Text inside a shadow root</p>
+    <div id="host"></div>
+    <p class="expect">Expect 21.00:1</p>
+  </div>
+
+  <div class="case" data-expect="21.00">
+    <p class="label">11. drop-shadow filter (doesn't change colours)</p>
+    <div style="filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); background:#fff"><span class="t" data-probe>Black text in a card with a drop shadow</span></div>
+    <p class="expect">Expect 21.00:1</p>
+  </div>
+
+  <div class="case" data-expect="image">
+    <p class="label">12. Text over a gradient</p>
+    <div style="background: linear-gradient(90deg, #036, #69c)"><span class="t" data-probe style="color:#fff">White text over a gradient</span></div>
+    <p class="expect">Expect "Can't measure": background image or gradient</p>
+  </div>
+
+  <div class="case" data-expect="textFill">
+    <p class="label">13. Gradient-filled text</p>
+    <span class="t" data-probe style="background: linear-gradient(90deg, red, blue); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 700">Gradient text</span>
+    <p class="expect">Expect "Can't measure": filled with an image or gradient</p>
+  </div>
+
+  <div class="case" data-expect="effect">
+    <p class="label">14. filter: invert()</p>
+    <div style="filter: invert(1)"><span class="t" data-probe>Inverted text</span></div>
+    <p class="expect">Expect "Can't measure": filter or blend mode</p>
+  </div>
+
+  <div class="case" data-expect="none">
+    <p class="label">15. Empty space next to text (no tooltip)</p>
+    <div data-probe-empty style="padding: 0 0 40px; height: 64px">Short text with empty space below it</div>
+    <p class="expect">Hovering the empty area below the text should show nothing (old: a ratio)</p>
+  </div>
+
+  <div class="case" data-expect="none">
+    <p class="label">16. An image (no tooltip)</p>
+    <img data-probe-empty alt="" width="120" height="40" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Crect width='120' height='40' fill='%23888'/%3E%3C/svg%3E">
+    <p class="expect">Hovering the image should show nothing (old: a ratio)</p>
+  </div>
+
+  <div class="case" data-expect="21.00" data-link>
+    <p class="label">17. A link (clicking it pins the tooltip instead of following the link)</p>
+    <a class="t" data-probe href="#followed" style="color:#000">A link in black</a>
+    <p class="expect">Expect 21.00:1. Clicking pins the tooltip and the page address doesn't change to #followed</p>
+  </div>
+
+  <div class="case" data-expect="21.00" style="text-align: right">
+    <p class="label">18. Text at the right edge (tooltip flips to stay on screen)</p>
+    <span class="t" data-probe>Text at the right edge</span>
+    <p class="expect">Expect the tooltip to open to the left of the pointer</p>
+  </div>
+
+  <div class="case" data-expect="1.83">
+    <p class="label">19. A failing colour (suggestions keep the hue)</p>
+    <span class="t" data-probe style="color:#FFB006">Amber text on white</span>
+    <p class="expect">Expect 1.83:1 Fail, with a darker amber or brown suggested for the text</p>
+  </div>
+
+  <div class="case" data-expect="6.38" data-hover-expect="2.17">
+    <p class="label">20. A link that changes colour on hover</p>
+    <style>
+      .hover-link { color: #0b57d0; transition: color 0.3s; }
+      /* .is-hovered stands in for :hover in the automated run, where the pointer is simulated. */
+      .hover-link:hover, .hover-link.is-hovered { color: #8fb0f0; }
+    </style>
+    <a class="t hover-link" data-probe href="#followed">A link that turns pale blue on hover</a>
+    <p class="expect">Expect 2.17:1 Fail on hover ("Hover state"). Click to pin, then move the pointer off the link: expect 6.38:1 Pass ("Default state"), with the hover state shown below it</p>
+  </div>
+
+  <div class="case" data-expect="6.38" data-hover-expect="7.20">
+    <p class="label">21. A link that fades its colours and lifts on hover</p>
+    <style>
+      .fancy-link { display: inline-block; color: #0b57d0; background-color: #fff; transition: color 0.4s, background-color 0.4s, transform 0.4s; }
+      .fancy-link:hover, .fancy-link.is-hovered { color: #fff; background-color: #1a4fbf; transform: translateY(-4px); }
+    </style>
+    <a class="t fancy-link" href="#followed"><span data-probe>White on blue once hovered</span></a>
+    <p class="expect">Expect 7.20:1 on hover as soon as the tooltip appears, without it changing as the fade finishes, and the outline following the link up. 6.38:1 once the pointer is off it</p>
+  </div>
+
+  <h2>Non-text contrast</h2>
+
+  <div class="case" data-expect="7.00" data-boundary="Border:3.03">
+    <p class="label">22. A form field: placeholder text, and the field's border</p>
+    <style>#ph2::placeholder { color: #595959; }</style>
+    <input id="ph2" data-probe placeholder="Search" style="font-size:16px; padding:6px; border:1px solid #949494; background:#fff">
+    <p class="expect">Expect 7.00:1 for the placeholder, and a "Field boundary" line: border #949494, 3.03:1, Pass</p>
+  </div>
+
+  <div class="case" data-expect="nontext" data-parts="Border:1.60">
+    <p class="label">23. An empty field with a light border</p>
+    <input data-probe aria-label="Empty field" style="font-size:16px; padding:6px; border:1px solid #ccc; background:#fff">
+    <p class="expect">Expect "Non-text contrast": border #cccccc, 1.60:1, Fail, with a darker grey suggested</p>
+  </div>
+
+  <div class="case" data-expect="nontext" data-parts="Icon:7.20">
+    <p class="label">24. An icon in a button</p>
+    <button aria-label="Add" style="background:#1a4fbf; border:0; padding:8px; line-height:0">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path data-probe fill="#fff" d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg>
+    </button>
+    <p class="expect">Hover the plus sign: expect icon #ffffff, 7.20:1 against the blue button</p>
+  </div>
+
+  <div class="case" data-expect="nontext" data-parts="Fill:1.32">
+    <p class="label">25. The edge of a pale button (clicking pins the tooltip instead of pressing it)</p>
+    <button data-probe data-probe-at="edge" onclick="window.__pressed = true" style="font-size:16px; background:#e0e0e0; border:0; padding:8px 24px">Save</button>
+    <p class="expect">Hover the button's padding, not its text: expect fill #e0e0e0, 1.32:1, Fail, noting that only the parts needed to see it must pass</p>
+  </div>
+
+  <div class="case" data-expect="native">
+    <p class="label">26. A checkbox drawn by the browser</p>
+    <input type="checkbox" data-probe aria-label="Example checkbox">
+    <p class="expect">Expect "Can't measure": the browser draws this control</p>
+  </div>
+
+  <div class="case" data-expect="none">
+    <p class="label">27. A decorative box with a border (no tooltip)</p>
+    <div data-probe-empty style="height:48px; border:2px solid #ccc"></div>
+    <p class="expect">Hovering it should show nothing: only controls and icons are checked</p>
+  </div>
+
+  <script>
+    const shadow = document.getElementById("host").attachShadow({ mode: "open" });
+    shadow.innerHTML = `<div style="background:#000"><span class="t" data-probe style="display:inline-block;padding:8px 12px;color:#fff">White text in a shadow root</span></div>`;
+  </script>
+
+  <!-- Automated run: open this page with ?auto to load content.js and check every case. -->
+  <script>
+    // ?auto runs every check. ?demo=N (with optional &pin) shows the tooltip
+    // for case N, for screenshots.
+    const params = new URLSearchParams(location.search);
+    if (params.has("auto") || params.has("demo")) {
+      const s = document.createElement("script");
+      s.src = "../content.js";
+      s.onload = () => {
+        if (params.has("demo")) showDemo(params.get("demo"), params.has("pin"));
+        else runChecks().catch((err) => report([`FAIL | harness error | ${err.stack}`]));
+      };
+      document.body.appendChild(s);
+    }
+
+    async function showDemo(number, pin) {
+      const box = [...document.querySelectorAll(".case")]
+        .find((b) => b.querySelector(".label").textContent.startsWith(`${number}.`));
+      // Hide the other cases rather than scrolling: headless screenshots don't
+      // repaint after a scroll.
+      for (const other of document.querySelectorAll(".case")) other.hidden = other !== box;
+      inspector().setActive(true);
+      const { x, y } = probePoint(box);
+      await hover(x, y);
+      if (pin) click(x, y);
+    }
+
+    const inspector = () => window.__contrastInspector;
+    // Headless Chrome only runs a few animation frames, so wait on timers, and
+    // use the inspector's flush() to handle mouse moves without waiting a frame.
+    const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const floor2 = (n) => Math.floor(n * 100) / 100;
+
+    function deepElementFromPoint(x, y) {
+      let el = document.elementFromPoint(x, y);
+      while (el && el.shadowRoot) {
+        const inner = el.shadowRoot.elementFromPoint(x, y);
+        if (!inner || inner === el) break;
+        el = inner;
+      }
+      return el;
+    }
+
+    async function hover(x, y) {
+      deepElementFromPoint(x, y).dispatchEvent(
+        new MouseEvent("mousemove", { clientX: x, clientY: y, bubbles: true, composed: true }));
+      inspector().debug.flush();
+      return inspector().debug.tooltipText();
+    }
+
+    function click(x, y) {
+      const target = deepElementFromPoint(x, y);
+      for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) {
+        const Event = type.startsWith("pointer") ? PointerEvent : MouseEvent;
+        target.dispatchEvent(new Event(type, {
+          clientX: x, clientY: y, button: 0, bubbles: true, composed: true, cancelable: true
+        }));
+      }
+    }
+
+    function pressEscape() {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", {
+        key: "Escape", bubbles: true, composed: true, cancelable: true
+      }));
+    }
+
+    function inViewport(rect) {
+      const w = document.documentElement.clientWidth;
+      const h = document.documentElement.clientHeight;
+      return rect.left >= 0 && rect.top >= 0 && rect.right <= w && rect.bottom <= h;
+    }
+
+    function probePoint(box) {
+      const host = document.getElementById("host");
+      if (box.dataset.expect === "none") {
+        const r = box.querySelector("[data-probe-empty]").getBoundingClientRect();
+        return { x: r.left + 10, y: r.bottom - 10 };
+      }
+      const probe = box.contains(host)
+        ? host.shadowRoot.querySelector("[data-probe]")
+        : box.querySelector("[data-probe]");
+      const r = probe.getBoundingClientRect();
+      // data-probe-at="edge": in the element's padding, away from its text.
+      if (probe.dataset.probeAt === "edge") return { x: r.left + 4, y: r.top + r.height / 2 };
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }
+
+    // data-parts="Border:1.60,Fill:3.10": each part's label and ratio.
+    function partsMatch(result, spec) {
+      return !!result?.parts && spec.split(",").every((pair) => {
+        const [label, ratio] = pair.split(":");
+        return result.parts.some((p) => p.label === label && Math.abs(floor2(p.ratio) - parseFloat(ratio)) < 0.01);
+      });
+    }
+    const describeParts = (result) => (result?.parts || []).map((p) => `${p.label} ${p.ratio.toFixed(2)}`).join(", ") || "no parts";
+
+    function report(lines) {
+      const pre = document.createElement("pre");
+      pre.id = "results";
+      const failed = lines.filter((l) => l.startsWith("FAIL")).length;
+      pre.textContent = `${lines.length - failed} passed, ${failed} failed\n` + lines.join("\n");
+      document.body.appendChild(pre);
+    }
+
+    async function runChecks() {
+      const results = [];
+      const add = (pass, label, detail) => results.push(`${pass ? "PASS" : "FAIL"} | ${label} | ${detail}`);
+
+      inspector().setActive(true);
+
+      for (const box of document.querySelectorAll(".case")) {
+        box.scrollIntoView({ block: "center" });
+        await nextFrame();
+        const label = box.querySelector(".label").textContent;
+        const expect = box.dataset.expect;
+        const { x, y } = probePoint(box);
+        const got = await hover(x, y);
+        const result = inspector().lastResult;
+
+        // The measurement itself.
+        let pass;
+        if (expect === "none") pass = result === null && got === "";
+        else if (["image", "textFill", "effect", "native"].includes(expect)) pass = result?.code === expect && got.startsWith("Can't measure");
+        else if (expect === "nontext") {
+          // Each part's verdict names the level: AA, with no stricter AAA level.
+          pass = partsMatch(result, box.dataset.parts) && got.startsWith("Non-text contrast") &&
+            /AA [✓✗] (Pass|Fail)/.test(got) && got.includes("There's no stricter AAA level");
+        }
+        else pass = !!result?.ratio && Math.abs(floor2(result.ratio) - parseFloat(expect)) < 0.1 && got.includes(`${floor2(result.ratio).toFixed(2)}:1`);
+        add(pass, label, `expected ${expect}${box.dataset.parts ? ` (${box.dataset.parts})` : ""} | got: ${describeParts(result)} | ${got || "(no tooltip)"}`);
+        if (expect === "none") continue;
+
+        // Non-text: failing parts come with a shade that passes 3:1, and a reminder
+        // that only the parts needed to see it must pass.
+        if (expect === "nontext" && result?.parts?.some((p) => p.ratio < 3)) {
+          const failing = result.parts.filter((p) => p.ratio < 3);
+          add(failing.every((p) => p.fix && p.fix.ratio >= 3) && got.includes("Only the parts needed to see it"),
+            `${label} › suggested shade passes 3:1`, failing.map((p) => `${p.label} → ${p.fix?.ratio.toFixed(2)}`).join(", "));
+        }
+
+        // A form field's boundary, alongside its text.
+        if (box.dataset.boundary) {
+          const boundary = inspector().debug.boundary();
+          add(partsMatch(boundary, box.dataset.boundary) && got.includes("Field boundary"),
+            `${label} › field boundary`, `${describeParts(boundary)} | ${got}`);
+        }
+
+        add(!/\[object |undefined|NaN/.test(got), `${label} › tooltip text is clean`, got.match(/\[object [^\]]*\]|undefined|NaN/)?.[0] || "ok");
+
+        // The tooltip stays on screen and the highlight covers the pointer.
+        const tip = inspector().debug.tooltipRect();
+        const hl = inspector().debug.highlightRect();
+        add(inViewport(tip), `${label} › tooltip inside the window`, `tooltip at ${Math.round(tip.left)},${Math.round(tip.top)} ${Math.round(tip.width)}×${Math.round(tip.height)}`);
+        add(!!hl && x >= hl.left && x <= hl.right && y >= hl.top && y <= hl.bottom, `${label} › highlight under the pointer`, hl ? "ok" : "no highlight");
+
+        // Failing pairs come with suggestions that really pass.
+        if (result?.ratio && result.ratio < result.target) {
+          const { text, background } = result.fix || {};
+          const ok = (text || background) && [text, background].every((s) => !s || s.ratio >= result.target);
+          add(ok, `${label} › suggested shades pass AA`,
+            `text ${text ? text.ratio.toFixed(2) : "none"}, background ${background ? background.ratio.toFixed(2) : "none"}, needs ${result.target}`);
+        }
+
+        // The tooltip opens to the left of the pointer at the right edge.
+        if (box.style.textAlign === "right") add(tip.right <= x, `${label} › opens to the left`, `tooltip right ${Math.round(tip.right)}, pointer ${Math.round(x)}`);
+
+        // Clicking a control's padding pins the tooltip instead of pressing it.
+        if (box.querySelector("[data-probe-at='edge']")) {
+          window.__pressed = false;
+          click(x, y);
+          await nextFrame();
+          const pinnedTip = inspector().debug.tooltipText();
+          add(inspector().debug.pinned && !window.__pressed && pinnedTip.includes("Copy summary"),
+            `${label} › click pins, button not pressed`, `pinned ${inspector().debug.pinned}, pressed ${window.__pressed}`);
+          add(/^Fill #e0e0e0 against #ffffff: 1\.32:1, fails AA, which needs 3:1/.test(inspector().debug.copySummaryText().split("\n").at(-1)),
+            `${label} › summary`, inspector().debug.copySummaryText());
+          pressEscape();
+        }
+
+        // Clicking a link pins the tooltip instead of following the link.
+        if ("link" in box.dataset) {
+          click(x, y);
+          await nextFrame();
+          add(inspector().debug.pinned && location.hash !== "#followed" && inspector().debug.tooltipText().includes("Copy"),
+            `${label} › click pins, link not followed`, `pinned ${inspector().debug.pinned}, hash "${location.hash}"`);
+          const moved = await hover(x + 200, y + 200);
+          add(inspector().debug.pinned, `${label} › stays pinned when the pointer moves`, `pinned ${inspector().debug.pinned}`);
+          add(moved.includes("Default state") && moved.includes("Hover doesn't change the colours"),
+            `${label} › says hover doesn't change it`, moved);
+          pressEscape();
+          add(!inspector().debug.pinned && inspector().active, `${label} › Esc unpins`, `pinned ${inspector().debug.pinned}, active ${inspector().active}`);
+        }
+
+        // A link that changes colour on hover: pinned, it shows both states.
+        // The .is-hovered class stands in for :hover, which simulated events don't set.
+        if (box.dataset.hoverExpect) {
+          const link = box.querySelector("a");
+          const hoverRatio = box.dataset.hoverExpect;
+          const ratioIs = (expected) => Math.abs(floor2(inspector().lastResult?.ratio) - parseFloat(expected)) < 0.01;
+          const awayX = x + 300;
+          const awayY = y + 120;
+
+          link.classList.add("is-hovered");
+          link.style.transition = "none";
+          let tip = await hover(x, y + 1);
+          add(ratioIs(hoverRatio) && tip.includes("Hover state"), `${label} › hover state while hovering`, tip);
+
+          click(x, y + 1);
+          await nextFrame();
+          tip = inspector().debug.tooltipText();
+          add(inspector().debug.pinned && tip.includes("Move the pointer off the text"),
+            `${label} › pinned, asks to move the pointer off`, tip);
+
+          link.classList.remove("is-hovered");
+          tip = await hover(awayX, awayY);
+          add(ratioIs(expect) && tip.includes("Default state") && tip.includes(`Hover state: ${hoverRatio}:1`),
+            `${label} › pointer off: default state, with the hover state below`, tip);
+
+          link.classList.add("is-hovered");
+          tip = await hover(x + 5, y);
+          add(ratioIs(hoverRatio) && tip.includes(`Default state: ${expect}:1`),
+            `${label} › pointer back on: hover state, with the default state below`, tip);
+
+          add(inspector().debug.copySummaryText()?.includes(`Default state: text #0b57d0`),
+            `${label} › summary includes both states`, inspector().debug.copySummaryText());
+
+          link.classList.remove("is-hovered");
+          link.style.transition = "";
+          pressEscape();
+        }
+      }
+
+      // The level switch in a pinned tooltip: suggestions aim for AAA once it's
+      // chosen, the choice applies to the next text too, and AA switches back.
+      const caseNumber = (n) => [...document.querySelectorAll(".case")]
+        .find((b) => b.querySelector(".label").textContent.startsWith(`${n}.`));
+      const suggestionsReach = (result, min) => {
+        const { text, background } = result?.fix || {};
+        return Boolean(text || background) && [text, background].every((s) => !s || s.ratio >= min);
+      };
+      const describeFix = (result) => `text ${result?.fix?.text?.ratio.toFixed(2) ?? "none"}, background ${result?.fix?.background?.ratio.toFixed(2) ?? "none"}`;
+
+      const grey = caseNumber(2);
+      grey.scrollIntoView({ block: "center" });
+      await nextFrame();
+      let p2 = probePoint(grey);
+      let tip = await hover(p2.x, p2.y);
+      add(inspector().debug.level === "aa" && inspector().lastResult.fix === null && tip.includes("AA needs 4.5:1"),
+        "Level AA (default): no suggestions for 5.99:1, which passes AA", tip);
+      click(p2.x, p2.y);
+      await nextFrame();
+      const pressed = inspector().debug.pressButton("AAA");
+      tip = inspector().debug.tooltipText();
+      add(pressed && inspector().debug.level === "aaa" && tip.includes("AAA needs 7:1") &&
+        tip.includes("pass AAA") && suggestionsReach(inspector().lastResult, 7),
+        "Pressing AAA: the pinned tooltip suggests shades that reach 7:1", `${describeFix(inspector().lastResult)} | ${tip}`);
+      pressEscape();
+
+      const amber = caseNumber(19);
+      amber.scrollIntoView({ block: "center" });
+      await nextFrame();
+      p2 = probePoint(amber);
+      tip = await hover(p2.x, p2.y);
+      add(inspector().lastResult.target === 7 && suggestionsReach(inspector().lastResult, 7) && tip.includes("AAA needs 7:1"),
+        "The AAA level applies to the next text", describeFix(inspector().lastResult));
+      click(p2.x, p2.y);
+      await nextFrame();
+      inspector().debug.pressButton("AA");
+      tip = inspector().debug.tooltipText();
+      const backToAA = inspector().lastResult;
+      add(inspector().debug.level === "aa" && backToAA.target === 4.5 && suggestionsReach(backToAA, 4.5) &&
+        !suggestionsReach(backToAA, 7) && tip.includes("pass AA,"),
+        "Pressing AA switches back to AA suggestions", describeFix(backToAA));
+      pressEscape();
+
+      // Scrolling hides the (unpinned) tooltip, since it would point at the wrong place.
+      const first = document.querySelector(".case");
+      first.scrollIntoView({ block: "center" });
+      await nextFrame();
+      const p = probePoint(first);
+      await hover(p.x, p.y);
+      window.scrollBy(0, 5);
+      window.dispatchEvent(new Event("scroll"));
+      add(inspector().debug.tooltipText() === "", "Scrolling hides the tooltip", `tooltip "${inspector().debug.tooltipText()}"`);
+
+      // The tooltip's text size follows the browser's font size setting (the
+      // "medium" size), not the page's own font sizes.
+      const probe = document.createElement("div");
+      probe.style.fontSize = "medium";
+      document.body.append(probe);
+      const medium = getComputedStyle(probe).fontSize;
+      probe.remove();
+      document.documentElement.style.fontSize = "10px"; // As some sites do.
+      const tipSize = inspector().debug.tooltipFontSize();
+      document.documentElement.style.fontSize = "";
+      add(tipSize === medium, "Tooltip text follows the browser's font size, not the page's", `tooltip ${tipSize}, browser setting ${medium}`);
+
+      // Esc when nothing is pinned turns the inspector off and removes its UI.
+      pressEscape();
+      add(!inspector().active && !document.querySelector("colour-contrast-inspector"),
+        "Esc turns the inspector off", `active ${inspector().active}`);
+
+      report(results);
+    }
+  </script>
+</body>
+</html>

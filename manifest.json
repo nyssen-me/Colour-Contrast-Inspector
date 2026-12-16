@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Colour Contrast Inspector",
+  "version": "1.0",
+  "description": "Hover any text, control or icon to see its colour contrast ratio and whether it passes WCAG 2.2 AA and AAA.",
+  "homepage_url": "https://accessiblepalette.uk/",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Colour Contrast Inspector: click to turn on",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+C"
+      },
+      "description": "Turn the inspector on or off"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <!-- Background colour: the part of the back square not covered by the front one, with a 2px gap. -->
+  <path d="M22 12H30V30H12V22H22Z" fill="#FFB006"/>
+  <!-- Text colour: the front square. -->
+  <rect x="2" y="2" width="18" height="18" fill="#9C0D38"/>
+</svg>

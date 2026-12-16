@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- The strictest style policy: no stylesheets, <style> elements or style attributes at all. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'none'; script-src 'unsafe-inline' file: http: https:">
+  <title>Contrast Inspector test page: strict Content-Security-Policy</title>
+</head>
+<body>
+  <h1>Strict Content-Security-Policy</h1>
+  <p>This page blocks all styles. With the inspector on, hovering this text should still show a fully styled tooltip (dark background, rounded corners).</p>
+  <p id="probe">Hover this text.</p>
+
+  <!-- Automated run: open this page with ?auto. -->
+  <script>
+    if (location.search.includes("auto")) {
+      const s = document.createElement("script");
+      s.src = "../content.js";
+      s.onload = () => {
+        const inspector = window.__contrastInspector;
+        inspector.setActive(true);
+        const probe = document.getElementById("probe");
+        const range = document.createRange();
+        range.selectNodeContents(probe.firstChild);
+        const r = range.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        probe.dispatchEvent(new MouseEvent("mousemove", { clientX: x, clientY: y, bubbles: true, composed: true }));
+        inspector.debug.flush();
+        const bg = inspector.debug.tooltipBackground();
+        const pass = bg === "rgb(18, 18, 24)" && inspector.debug.tooltipText().startsWith("21.00:1");
+        const pre = document.createElement("pre");
+        pre.id = "results";
+        pre.textContent = `${pass ? "PASS" : "FAIL"} | Tooltip is styled under a strict CSP | background ${bg} | text "${inspector.debug.tooltipText()}"`;
+        document.body.append(pre);
+      };
+      document.body.append(s);
+    }
+  </script>
+</body>
+</html>
