@@ -527,7 +527,8 @@
   const getNonTextUnderPointer = (path) => {
     const target = path[0];
     if (!(target instanceof Element) || (ui && path.includes(ui.host))) return null;
-    const svg = target.closest("svg");
+    // An SVG shape, but not HTML inside an SVG <foreignObject>.
+    const svg = target instanceof SVGElement && target.closest("svg");
     if (svg) return target === svg ? null : { el: target, kind: "icon", from: svg };
     const control = target.closest(CONTROLS);
     return control ? { el: control, kind: "control", from: control } : null;
@@ -610,7 +611,6 @@
     };
     return { ...result, aaMin, aaaMin, level, target, fix };
   };
-
 
   // ===========================================================================
   // UI: a highlight box and a tooltip, in a closed shadow root
@@ -844,7 +844,7 @@
 
   const showsState = (current) => isInteractive(current.target.el) || Boolean(otherState(current));
 
-  // Lines like "Border #cccccc against #ffffff: 1.60:1, fails 3:1."
+  // Lines like "Border #cccccc against #ffffff: 1.60:1, fails AA, which needs 3:1 (…)."
   const partsSummary = ({ parts, bgPixel }, prefix = "") => parts.map(({ label, colour, ratio }) =>
     `${prefix}${prefix ? label.toLowerCase() : label} ${toHex(colour)} against ${toHex(bgPixel)}: ` +
     `${formatRatio(ratio)}:1, ${ratio >= NON_TEXT_MIN ? "passes" : "fails"} AA, which needs ${NON_TEXT_MIN}:1 ` +
@@ -1119,10 +1119,11 @@
   const state = {
     active: false,
     pinned: false,
-    // { text, result, large, fontSize, hovered, other }, where `other` is the
-    // last measurement of the text in its other state (hover or default).
+    // What's being inspected (see takeMeasurement): { target, result, boundary,
+    // large, fontSize, hovered, other }, where `other` is the last measurement
+    // of it in its other state (hover or default).
     current: null,
-    pinPoint: null, // where the pinned text was clicked, relative to its element's box
+    pinPoint: null, // where it was clicked to pin it, relative to its element's box
     level: "aa", // the WCAG level the suggestions aim for: "aa" or "aaa"
     pendingMove: null,
     frame: 0,
@@ -1233,10 +1234,12 @@
   };
 
   // While pinned, the pointer moving on or off the text changes its state.
+  // :hover applies to the whole link or button, so moving within it, off the
+  // text or icon itself, doesn't count as moving off.
   const trackPinnedHover = (path) => {
     const current = state.current;
     if (!current || current.result.picked) return;
-    const hovered = path.includes(current.target.el);
+    const hovered = path.includes(current.target.el.closest(INTERACTIVE) ?? current.target.el);
     if (hovered !== current.hovered) remeasurePinned(hovered);
   };
 
@@ -1312,6 +1315,9 @@
   // would (such as following a link). A click elsewhere unpins it.
   const onPointerEvent = (e) => {
     if (isFromUI(e) || (e.type !== "click" && e.button !== 0)) return;
+    // Clicks from the keyboard (Enter or Space on a focused button) and from
+    // assistive technology have no pointer behind them: let them through.
+    if (e.type === "click" && e.isTrusted && e.detail === 0) return;
     const path = e.composedPath();
     const target = findTarget(path, e.clientX, e.clientY);
     const inspectable = target && hasSomethingToShow(target, e.clientX, e.clientY);
@@ -1348,9 +1354,14 @@
     }
   };
 
+  // Scrolling or resizing: a pinned tooltip stays (inside the window), an unpinned one hides.
   const onScroll = () => {
-    if (state.pinned && state.current) showHighlight(state.current.target.el);
-    else hideUI();
+    if (state.pinned && state.current) {
+      showHighlight(state.current.target.el);
+      keepTipInView();
+    } else {
+      hideUI();
+    }
   };
 
   const onLeave = () => {

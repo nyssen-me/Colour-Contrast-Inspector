@@ -24,7 +24,7 @@ The extension isn't on the Chrome Web Store yet, so load it from this folder:
    - the font size, whether WCAG counts it as large text, and the ratio it needs for your chosen level (AA unless you change it)
    - the text and background colours, as swatches and hex values
    - when it fails your chosen level, the nearest shades that pass: one for the text colour, one for the background colour
-3. **Click** the text to pin the tooltip. A pinned tooltip has **Copy** buttons for every colour, a **Copy summary** button for pasting into a bug report, and a **Level** switch to choose whether the suggestions aim for **AA** or **AAA**. While the inspector is on, clicking text pins the tooltip instead of following links or pressing buttons.
+3. **Click** the text to pin the tooltip. A pinned tooltip has **Copy** buttons for every colour, a **Copy summary** button for pasting into a bug report, and a **Level** switch to choose whether the suggestions aim for **AA** or **AAA**. While the inspector is on, clicking text, a control or an icon pins the tooltip instead of following links or pressing buttons. Links and buttons still work from the keyboard (Enter or Space) and with assistive technology.
 4. Press **Esc** to unpin the tooltip, and **Esc** again to turn the inspector off. Clicking the icon or pressing **Alt+Shift+C** also turns it off.
 
 ### Hover and default states

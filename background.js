@@ -68,9 +68,14 @@ chrome.runtime.onMessage.addListener((message, sender) => {
   }
 });
 
-// Navigating to a new page removes the inspector: clear the badge to match.
+// The badge and title set for a tab stay when it navigates, but the page's
+// inspector doesn't: clear the badge to match, and drop a "can't run" title
+// left over from the previous page.
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
   if (!changeInfo.status) return;
-  if ((await chrome.action.getBadgeText({ tabId })) !== "ON") return;
-  if (!(await isActive(tabId))) await showState(tabId, false);
+  const [badge, title] = await Promise.all([
+    chrome.action.getBadgeText({ tabId }),
+    chrome.action.getTitle({ tabId })
+  ]);
+  if (badge === "ON" ? !(await isActive(tabId)) : title === TITLE_CANT_RUN) await showState(tabId, false);
 });
