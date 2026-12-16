@@ -914,6 +914,37 @@
     return { title: h("strong", null, "Non-text contrast"), parts };
   };
 
+  // The nearest passing shades, changing one colour. At AAA, colours of middle
+  // lightness can't reach 7:1 against anything, not even black or white, so
+  // one or both suggestions can be missing: say why rather than leave a gap.
+  const suggestions = ({ fix, level, target }) => {
+    const name = levelName(level);
+    const { text: textFix, background: bgFix } = fix;
+    const row = (label, shade) => colourRow(label, shade.colour, `${formatRatio(shade.ratio)}:1`);
+    const muted = (message) => h("div", { class: "muted" }, message);
+    if (textFix && bgFix) {
+      return [
+        muted(`Nearest shades that pass ${name}, changing one colour:`),
+        h("div", { class: "colours" }, row("Text", textFix), row("Background", bgFix))
+      ];
+    }
+    if (textFix) {
+      return [
+        muted(`Nearest text shade that passes ${name}:`),
+        h("div", { class: "colours" }, row("Text", textFix)),
+        muted(`No background colour reaches ${target}:1 against this text, not even black or white.`)
+      ];
+    }
+    if (bgFix) {
+      return [
+        muted(`Nearest background shade that passes ${name}:`),
+        h("div", { class: "colours" }, row("Background", bgFix)),
+        muted(`No text colour reaches ${target}:1 on this background, not even black or white.`)
+      ];
+    }
+    return [muted(`Changing one colour can't reach ${target}:1, not even to black or white: both colours need to change.`)];
+  };
+
   const renderMeasured = (current) => {
     const { result, large, fontSize, target: text } = current;
     const meta = [`${Math.round(fontSize)}px`, large ? "Large text" : "Normal text"];
@@ -938,16 +969,7 @@
     if (notes.length) parts.push(h("div", { class: "muted" }, notes.join(" ")));
 
     if (result.fix) {
-      const { text: textFix, background: bgFix } = result.fix;
-      const rows = [];
-      if (textFix) rows.push(colourRow("Text", textFix.colour, `${formatRatio(textFix.ratio)}:1`));
-      if (bgFix) rows.push(colourRow("Background", bgFix.colour, `${formatRatio(bgFix.ratio)}:1`));
-      parts.push(h("div", { class: "section" },
-        h("div", { class: "muted" },
-          rows.length
-            ? `Nearest shades that pass ${levelName(result.level)}, changing one colour:`
-            : `No shade of either colour passes ${levelName(result.level)}.`),
-        rows.length ? h("div", { class: "colours" }, rows) : null));
+      parts.push(h("div", { class: "section" }, suggestions(result)));
     }
 
     // A form field's border or fill, which shows where the field is.

@@ -89,7 +89,7 @@ When a pair fails the level you've chosen, the tooltip suggests two fixes, each 
 - the nearest shade of the **text** colour that passes against the current background
 - the nearest shade of the **background** colour that passes against the current text
 
-Each suggestion keeps the colour's hue and only makes it lighter or darker (in the OKLCH colour space), so it still looks like the same colour. Brand colours are often fixed, so you choose which of the two to change. If one of the colours can't reach the level, such as a background against mid-grey text at AAA, only the other is suggested.
+Each suggestion keeps the colour's hue and only makes it lighter or darker (in the OKLCH colour space), so it still looks like the same colour. Brand colours are often fixed, so you choose which of the two to change. At AAA, colours of middle lightness (such as mid-grey) can't reach 7:1 against anything, not even black or white. So sometimes only one of the two colours can be changed to pass, and the tooltip suggests that one and says why there's no suggestion for the other. If neither can, it says both colours need to change.
 
 The suggestions aim for **AA** unless you choose **AAA** with the **Level** switch in a pinned tooltip, as in the palette checker. Your choice is remembered and applies in every tab. The AA and AAA results are always both shown, whichever level you choose.
 

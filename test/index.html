@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <title>Contrast Inspector test page</title>
   <style>
-    body { margin: 0; padding: 24px; font: 18px/1.5 system-ui, sans-serif; background: #fff; color: #000; }
+    body { margin: 0; padding: 24px; font: 18px/1.5 system-ui, sans-serif; background: #fff; color: #000; max-width: 800px; margin-left: auto; margin-right: auto; }
     h1 { font-size: 28px; }
     .case { position: relative; margin: 0 0 16px; padding: 16px; border: 1px dashed #ccc; }
     .case > p.label { margin: 0 0 8px; font-size: 15px; color: #333; }
@@ -521,9 +521,31 @@
       const pressed = inspector().debug.pressButton("AAA");
       tip = inspector().debug.tooltipText();
       add(pressed && inspector().debug.level === "aaa" && tip.includes("AAA needs 7:1") &&
-        tip.includes("pass AAA") && suggestionsReach(inspector().lastResult, 7),
+        tip.includes("passes AAA") && suggestionsReach(inspector().lastResult, 7),
         "Pressing AAA: the pinned tooltip suggests shades that reach 7:1", `${describeFix(inspector().lastResult)} | ${tip}`);
       pressEscape();
+
+      // At AAA, colours of middle lightness can't reach 7:1 against anything,
+      // so only one colour can be changed alone: the tooltip says which, and why
+      // the other isn't suggested.
+      const aaaCases = [
+        { n: "5", only: "text", why: "No background colour reaches 7:1 against this text, not even black or white" },
+        { n: "6", only: "background", why: "No text colour reaches 7:1 on this background, not even black or white" },
+        { n: "19b", only: "text", why: "No background colour reaches 7:1 against this text, not even black or white" },
+        { n: "19", only: null, why: "Nearest shades that pass AAA, changing one colour" }
+      ];
+      for (const { n, only, why } of aaaCases) {
+        const box = caseNumber(n);
+        box.scrollIntoView({ block: "center" });
+        await nextFrame();
+        const at = probePoint(box);
+        tip = await hover(at.x, at.y);
+        const { text, background } = inspector().lastResult.fix || {};
+        const shapeOk = only === "text" ? text && !background : only === "background" ? background && !text : text && background;
+        add(shapeOk && suggestionsReach(inspector().lastResult, 7) && tip.includes(why),
+          `${n}. At AAA, ${only ? `only a ${only} shade can pass, and the tooltip says why` : "both colours have a passing shade"}`,
+          `${describeFix(inspector().lastResult)} | ${tip}`);
+      }
 
       const amber = caseNumber(19);
       amber.scrollIntoView({ block: "center" });
