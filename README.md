@@ -24,7 +24,7 @@ The extension isn't on the Chrome Web Store yet, so load it from this folder:
    - the font size, whether WCAG counts it as large text, and the ratio it needs for your chosen level (AA unless you change it)
    - the text and background colours, as swatches and hex values
    - when it fails your chosen level, the nearest shades that pass: one for the text colour, one for the background colour
-3. **Click** the text to pin the tooltip. A pinned tooltip has **Copy** buttons for every colour, a **Copy summary** button for pasting into a bug report, and a **Level** switch to choose whether the suggestions aim for **AA** or **AAA**. While the inspector is on, clicking text, a control or an icon pins the tooltip instead of following links or pressing buttons. Links and buttons still work from the keyboard (Enter or Space) and with assistive technology.
+3. **Click** the text to pin the tooltip. A pinned tooltip has **Copy** buttons for every colour, a **Copy summary** button for pasting into a bug report, and a **Level** switch to choose whether the suggestions aim for **AA** or **AAA**. It also has a link to the [palette checker](https://accessiblepalette.uk/), which opens in a new tab. While the inspector is on, clicking text, a control or an icon pins the tooltip instead of following links or pressing buttons. Links and buttons still work from the keyboard (Enter or Space) and with assistive technology.
 4. Press **Esc** to unpin the tooltip, and **Esc** again to turn the inspector off. Clicking the icon or pressing **Alt+Shift+C** also turns it off.
 
 ### Hover and default states
@@ -53,7 +53,7 @@ The ratio shown is rounded down, never up, because WCAG doesn't allow rounding: 
 Controls and icons need **3:1** against what's next to them ([WCAG 1.4.11](https://www.w3.org/TR/WCAG22/#non-text-contrast)), at both AA and AAA. Hover one, away from any text, and the tooltip shows each of its colours against what's behind it:
 
 - **Controls** (links, buttons, form fields, and elements with roles such as checkbox or switch): the **border** and the **fill** (background colour)
-- **SVG icons**: the **icon** colour (its fill, or its stroke if it has no fill)
+- **SVG icons**: the **icon** colour (its fill, or its stroke if it has no fill). Anywhere inside the icon works, including the gaps between its lines
 
 Each colour is marked **AA ✓ Pass** or **AA ✗ Fail**. Non-text contrast is an AA requirement and WCAG has no stricter AAA version, so 3:1 is the target whichever level you choose with the **Level** switch. For a colour that fails, it suggests the nearest shade that passes, as for text. A form field's tooltip, which is about the text in it, also shows the field's border and fill under **Field boundary**. That's because a field's boundary is often the only thing that shows where it is.
 
@@ -95,7 +95,7 @@ The suggestions aim for **AA** unless you choose **AAA** with the **Level** swit
 
 ## Privacy
 
-The extension only runs on a tab when you turn it on there. It doesn't collect or send any data, and it makes no network requests. The only thing it stores is your AA or AAA choice, in Chrome's storage for the extension on your computer. It only writes to the clipboard when you click a Copy button.
+The extension only runs on a tab when you turn it on there. It doesn't collect or send any data, and it makes no network requests. The only thing it stores is your AA or AAA choice, in Chrome's storage for the extension on your computer. It only writes to the clipboard when you click a Copy button. See the full [privacy policy](PRIVACY.md).
 
 ## Limitations
 
@@ -149,6 +149,7 @@ Simulated mouse events don't trigger `:hover`, so the automated run checks examp
 | `content.js` | The inspector: finds the text, works out the colours, and shows the highlight and tooltip |
 | `icons/` | Toolbar and store icons. `icon.svg` is the source; the PNGs are drawn from it at each size |
 | `test/` | Test pages (see [Testing](#testing)) |
+| `PRIVACY.md` | Privacy policy, linked from the Chrome Web Store listing |
 | `LICENSE` | MIT licence |
 
 ## Licence

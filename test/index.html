@@ -203,6 +203,20 @@
     <p class="expect">Hover the plus sign: expect icon #ffffff, 2.54:1, Fail ("Hover state"), against the pale blue. Click to pin, then move the pointer off the button: expect 7.20:1 Pass ("Default state")</p>
   </div>
 
+  <div class="case" data-expect="nontext" data-parts="Icon:21.00" data-gap>
+    <p class="label">24c. A gap between the lines of an icon (clicking pins the tooltip instead of pressing the button)</p>
+    <button aria-label="Menu" onclick="window.__pressed = true" style="background:none; border:0; padding:8px; line-height:0">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path data-probe fill="none" stroke="#000" stroke-width="2" d="M4 7h16M4 17h16"/></svg>
+    </button>
+    <p class="expect">Hover between the two lines: expect icon #000000, 21.00:1, the same as on a line</p>
+  </div>
+
+  <div class="case" data-expect="none">
+    <p class="label">24d. Empty space in a large illustration (no tooltip)</p>
+    <svg data-probe-empty width="200" height="90" viewBox="0 0 200 90" aria-hidden="true"><circle cx="150" cy="40" r="30" fill="#1a4fbf"/></svg>
+    <p class="expect">Hovering away from the circle should show nothing</p>
+  </div>
+
   <div class="case" data-expect="nontext" data-parts="Fill:1.32">
     <p class="label">25. The edge of a pale button (clicking pins the tooltip instead of pressing it)</p>
     <button data-probe data-probe-at="edge" onclick="window.__pressed = true" style="font-size:16px; background:#e0e0e0; border:0; padding:8px 24px">Save</button>
@@ -412,6 +426,17 @@
             `${label} › click pins, button not pressed`, `pinned ${inspector().debug.pinned}, pressed ${window.__pressed}`);
           add(/^Fill #e0e0e0 against #ffffff: 1\.32:1, fails AA, which needs 3:1/.test(inspector().debug.copySummaryText().split("\n").at(-1)),
             `${label} › summary`, inspector().debug.copySummaryText());
+          pressEscape();
+        }
+
+        // Clicking a gap in a button's icon pins the tooltip instead of pressing the button.
+        if ("gap" in box.dataset) {
+          window.__pressed = false;
+          const under = deepElementFromPoint(x, y).localName;
+          click(x, y);
+          await nextFrame();
+          add(under === "svg" && inspector().debug.pinned && !window.__pressed,
+            `${label} › click pins, button not pressed`, `over <${under}>, pinned ${inspector().debug.pinned}, pressed ${window.__pressed}`);
           pressEscape();
         }
 

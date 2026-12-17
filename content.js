@@ -521,15 +521,48 @@
 
   const FORM_FIELDS = "input, textarea, select";
 
+  const SVG_SHAPES = "path, rect, circle, ellipse, line, polyline, polygon, use";
+  // An SVG up to this size is treated as an icon, wherever it is.
+  const ICON_MAX_SIZE = 64;
+
+  // The pointer can be inside an icon but not on any of its shapes, such as
+  // between the lines of a menu icon: use the nearest shape that has a colour.
+  // In a larger SVG that isn't in a control, such as a chart, a gap is empty space.
+  const nearestShape = (svg, x, y) => {
+    const box = svg.getBoundingClientRect();
+    if (!svg.closest(CONTROLS) && Math.max(box.width, box.height) > ICON_MAX_SIZE) return null;
+
+    let nearest = null;
+    for (const el of svg.querySelectorAll(SVG_SHAPES)) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) continue; // Not drawn, e.g. inside <defs>.
+      const style = getComputedStyle(el);
+      const painted = [svgPaint(style.fill, style.fillOpacity), svgPaint(style.stroke, style.strokeOpacity)]
+        .some((colour) => colour?.a > 0);
+      if (!painted || style.visibility !== "visible") continue;
+      const distance = Math.hypot(
+        Math.max(rect.left - x, 0, x - rect.right),
+        Math.max(rect.top - y, 0, y - rect.bottom));
+      const area = rect.width * rect.height;
+      if (!nearest || distance < nearest.distance || (distance === nearest.distance && area < nearest.area)) {
+        nearest = { el, distance, area };
+      }
+    }
+    return nearest?.el ?? null;
+  };
+
   // The icon or control under the pointer, when it isn't over text:
   // { el, kind: "icon", from } or { el, kind: "control", from }, where `from`
   // is the element whose surroundings it is compared against.
-  const getNonTextUnderPointer = (path) => {
+  const getNonTextUnderPointer = (path, x, y) => {
     const target = path[0];
     if (!(target instanceof Element) || (ui && path.includes(ui.host))) return null;
     // An SVG shape, but not HTML inside an SVG <foreignObject>.
     const svg = target instanceof SVGElement && target.closest("svg");
-    if (svg) return target === svg ? null : { el: target, kind: "icon", from: svg };
+    if (svg) {
+      const shape = target === svg ? nearestShape(svg, x, y) : target;
+      return shape && { el: shape, kind: "icon", from: svg };
+    }
     const control = target.closest(CONTROLS);
     return control ? { el: control, kind: "control", from: control } : null;
   };
@@ -682,7 +715,10 @@
     }
     .hex { font: 0.875em ui-monospace, "Cascadia Mono", Consolas, monospace; }
     .section { margin-top: 0.5em; padding-top: 0.375em; border-top: 1px solid #2c2c36; }
-    .hint { margin-top: 0.5em; }
+    .hint { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25em 1em; margin-top: 0.5em; }
+    a { color: #00e5ff; text-underline-offset: 0.15em; border-radius: 0.2em; }
+    a:hover { text-decoration-thickness: 2px; }
+    a:focus-visible { outline: 2px solid #00e5ff; outline-offset: 2px; }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375em; margin-top: 0.5em; }
     .level { display: inline-flex; align-items: center; gap: 0.25em; margin-left: auto; }
     .level button[aria-pressed="true"] { background: #00e5ff; border-color: #00e5ff; color: #000; font-weight: 600; }
@@ -815,6 +851,16 @@
       typeof extra === "string" ? h("span", { class: "muted" }, ` ${extra}`) : extra),
     state.pinned ? copyButton(toHex(colour), `Copy ${label.toLowerCase()} colour ${toHex(colour)}`) : h("span")
   ];
+
+  // The companion tool, for checking a whole palette. "noreferrer" keeps the
+  // address of the page being inspected private.
+  const paletteLink = () =>
+    h("a", {
+      href: "https://accessiblepalette.uk/",
+      target: "_blank",
+      rel: "noopener noreferrer",
+      "aria-label": "Check a whole palette with Accessible Palette (opens in a new tab)"
+    }, "Check a whole palette ↗");
 
   const levelName = (level) => (level === "aaa" ? "AAA" : "AA");
 
@@ -1019,7 +1065,7 @@
   const render = () => {
     const current = state.current;
     const { tip } = ui;
-    // A pinned tooltip can be re-rendered while a button in it has focus: keep it there.
+    // A pinned tooltip can be re-rendered while a button or link in it has focus: keep it there.
     const focused = ui.root.activeElement;
     const buttonKey = (b) => b.getAttribute("aria-label") || b.textContent;
     const focusKey = focused && tip.contains(focused) ? buttonKey(focused) : null;
@@ -1041,7 +1087,7 @@
     tip.replaceChildren(
       h("div", { class: "head" }, title, closeButton),
       ...parts,
-      h("div", { class: "muted hint" }, hint)
+      h("div", { class: "muted hint" }, h("span", null, hint), state.pinned ? paletteLink() : null)
     );
     tip.classList.toggle("pinned", state.pinned);
     if (state.pinned) {
@@ -1053,7 +1099,7 @@
     }
     tip.hidden = false;
     if (focusKey !== null) {
-      const buttons = [...tip.querySelectorAll("button")];
+      const buttons = [...tip.querySelectorAll("button, a")];
       (buttons.find((b) => buttonKey(b) === focusKey) || tip.querySelector(".close"))
         ?.focus({ preventScroll: true });
     }
@@ -1173,7 +1219,7 @@
     };
   };
 
-  const findTarget = (path, x, y) => getTextUnderPointer(path, x, y) ?? getNonTextUnderPointer(path);
+  const findTarget = (path, x, y) => getTextUnderPointer(path, x, y) ?? getNonTextUnderPointer(path, x, y);
 
   // A control with no border, fill or icon colour to measure shows nothing.
   const hasSomethingToShow = (target, x, y) => {
