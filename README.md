@@ -8,7 +8,11 @@ It's a companion to the [Accessible Colour Palette Contrast Checker](https://acc
 
 ## Install
 
-The extension isn't on the Chrome Web Store yet, so load it from this folder:
+**[Install Colour Contrast Inspector from the Chrome Web Store](https://chromewebstore.google.com/detail/colour-contrast-inspector/icgghjjcniihoepieedekiegaojgfeod)**. It's free, and Chrome keeps it up to date.
+
+### Install from this repository
+
+To try changes that aren't on the Chrome Web Store yet, load the extension from this folder:
 
 1. Download or clone this repository.
 2. Open `chrome://extensions` in Chrome.

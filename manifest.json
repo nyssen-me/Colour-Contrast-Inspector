@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Colour Contrast Inspector",
-  "version": "1.0",
-  "description": "Hover any text, control or icon to see its colour contrast ratio and whether it passes WCAG 2.2 AA and AAA.",
+  "version": "1.0.1",
+  "description": "Hover over any text, control or icon to see its colour contrast ratio and whether it passes WCAG 2.2 AA and AAA.",
   "homepage_url": "https://accessiblepalette.uk/",
   "permissions": ["activeTab", "scripting", "storage"],
   "icons": {
